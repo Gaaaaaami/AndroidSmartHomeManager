@@ -30,6 +30,7 @@ session::session() {}
 session::~session()
 {
     m_mutex.lock();
+    qDebug() << this << ">>>>>>>>[circle]" << __FUNCTION__;
     if(this->m_socket)
     {
         this->m_socket->deleteLater();
@@ -103,14 +104,14 @@ void session::create_session(QString path, QString ipv4, quint16 port)
 
     if (!sock->waitForConnected(5000)) {
         qWarning() << "连接失败 >>>>> " << sock->errorString();
-        delete sock;
+        emit this->signalCircle();
         return;
     }
 
     if (!initialize_session(sock, session_id)) {
         qWarning() << "服务器无响应，请联系工程师";
         sock->disconnectFromHost();
-        delete sock;
+        emit this->signalCircle();
         return;
     }
 
@@ -194,12 +195,11 @@ void session::create_session(QString path, QString ipv4, quint16 port)
 
         loop.exec();
     }
-    m_mutex.lock();
 
+    m_mutex.lock();
     this->m_socket = nullptr;
     sock->disconnectFromHost();
     sock->deleteLater();
-
     m_mutex.unlock();
 }
 

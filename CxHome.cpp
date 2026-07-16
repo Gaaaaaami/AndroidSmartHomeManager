@@ -316,12 +316,11 @@ void CxHome::sendImage2Server(QString image_path, QString ipv4, unsigned short p
         createConfirmInformationDialog(package);
     },Qt::QueuedConnection);
 
-    connect(thread, &QThread::finished,
-            m, &QObject::deleteLater);
-    connect(thread, &QThread::finished,
-            thread, &QObject::deleteLater);
+
     connect(m, &session::signalCircle, thread, &QThread::quit);
     connect(m, &session::signalTimeout, thread, &QThread::quit);
+    connect(thread, &QThread::finished, m, &QObject::deleteLater);
+    connect(thread, &QThread::finished, thread, &QObject::deleteLater);
 
     thread->start();
 }
