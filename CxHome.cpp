@@ -4,6 +4,9 @@
 #include "CxUserInformattionItem.h"
 #include "CxConfirmInformationDialog.h"
 #include "CxConfirm2ShareDialog.h"
+#include "CxConfigSettingDialog.h"
+#include "CxIniConfigManager.h"
+
 #include <thread>
 #ifdef Q_OS_ANDROID
 #include <QJniObject>
@@ -15,30 +18,111 @@
 
 extern  void moveFile2DstSrc(QString src);
 
-QImage drawElectricityBillToImage(
-    int width = 800,
-    int height = 600,
+
+CxHome::CxHome(QWidget *parent)
+    : QWidget(parent)
+    , ui(new Ui::CxHome)
+{
+    ui->setupUi(this);
+
+    auto *shortcut = new QShortcut(QKeySequence(Qt::Key_T), this);
+    shortcut->setContext(Qt::WindowShortcut); // ✅ 关键
+    connect(shortcut, &QShortcut::activated,
+            this, &CxHome::loadTestDialog);
+    this->ui->widget_room_information_list->installEventFilter(this);
+
+
+    this->ui->widget_top->hide();
+    // this->ui->pushButton_create_Bill->hide();
+    // this->ui->pushButton_back->hide();
+
+    this->m_drag_main_list_widget = new CxDragListWidget(this->ui->widget_room_information_list);
+    this->m_drag_main_list_widget->setContentsMargins(0, 0, 0, 0);
+    this->m_drag_main_list_widget->setSpacing(5);
+    this->initialize(); /** < 从数据库中取出资料插入 */
+
+    QObject::connect(this->m_drag_main_list_widget, &CxDragListWidget::signalOnClickItem, this, [=] (QWidget *w){
+        auto item = dynamic_cast<CxUserInformattionItem*>(w);
+        if(item)
+        {
+            if(this->m_drag_sub_list_widget)
+            {
+                this->m_drag_sub_list_widget->close();
+                this->m_drag_sub_list_widget = nullptr;
+            }
+
+            // this->ui->pushButton_create_Bill->show();
+            // this->ui->pushButton_back->show();
+            this->ui->widget_top->show();
+
+            this->m_drag_main_list_widget->hide();
+            this->m_drag_sub_list_widget = new CxDragListWidget(this->ui->widget_room_information_list);
+            this->m_drag_sub_list_widget->resize(this->ui->widget_room_information_list->size());
+            this->m_drag_sub_list_widget->setAttribute(Qt::WA_DeleteOnClose);
+
+            this->m_drag_sub_list_widget->setContentsMargins(0,0,0,0);
+            this->m_drag_sub_list_widget->setSpacing(5);
+            QString room_id = item->getRoomId();
+
+            this->m_current_select_room_id = room_id;
+
+            this->ui->label_title->setText(room_id + "房间的信息:");
+
+            std::vector<database::BillRecord> results;
+            database::instance().search_by_room("DATA", room_id.toUtf8().data(), results);
+            for(auto it : results)
+            {
+                CxUserInformattionItem *widget = new CxUserInformattionItem;
+                widget->setBillRecord(it);
+                widget->setFixedHeight(100);
+                widget->setRoomId(QString::fromUtf8(it.room_id));
+                widget->setTime( QDateTime::fromString(it.record_month, "yyyy-MM"));
+                widget->setKWH(it.elec_end);
+                this->m_drag_sub_list_widget->push(widget);
+            }
+
+            this->m_drag_sub_list_widget->show();
+            this->m_drag_sub_list_widget->raise();
+            this->ui->widget_bottom->hide();
+
+            // this->ui->pushButton_manual_add->hide();
+            // this->ui->pushButton_call_system_camera->hide();
+        }
+
+    });
+
+    this->startTimer(100);
+
+}
+
+CxHome::~CxHome()
+{
+    delete ui;
+}
+QImage CxHome::drawElectricityBillToImage(
+    int width ,
+    int height ,
 
     // 基本信息
-    const QString& roomNumber = "301",
-    const QString& meterNumber = "DG-301",
+    const QString& roomNumber ,
+    const QString& meterNumber,
 
     // 读数明细
-    double previousReading = 12345.0,
-    double currentReading = 12618.0,
-    double electricityUsed = 273.0,
-    double unitPrice = 0.699,
+    double previousReading ,
+    double currentReading ,
+    double electricityUsed ,
+    double unitPrice ,
 
     // 费用明细
-    double electricityFee = 190.83,
-    double sharedFee = 12.00,
-    double totalFee = 190.83,
+    double electricityFee,
+    double sharedFee ,
+    double totalFee ,
 
     // 账期信息
-    const QString& periodStart = "2026.06.01",
-    const QString& periodEnd = "2026.06.30",
-    const QString& dueDate = "2026.07.05",
-    const QString& landlordPhone = "138****8888"
+    const QString& periodStart ,
+    const QString& periodEnd ,
+    const QString& dueDate ,
+    const QString& landlordPhone
     )
 {
     // 创建图像
@@ -164,87 +248,6 @@ QImage drawElectricityBillToImage(
     p.drawText(x, y + 38, "* 对读数有异议，请在3日内联系房东核对。");
 
     return image;
-}
-
-CxHome::CxHome(QWidget *parent)
-    : QWidget(parent)
-    , ui(new Ui::CxHome)
-{
-    ui->setupUi(this);
-
-    auto *shortcut = new QShortcut(QKeySequence(Qt::Key_T), this);
-    shortcut->setContext(Qt::WindowShortcut); // ✅ 关键
-    connect(shortcut, &QShortcut::activated,
-            this, &CxHome::loadTestDialog);
-    this->ui->widget_room_information_list->installEventFilter(this);
-
-
-    this->ui->widget_top->hide();
-    // this->ui->pushButton_create_Bill->hide();
-    // this->ui->pushButton_back->hide();
-
-    this->m_drag_main_list_widget = new CxDragListWidget(this->ui->widget_room_information_list);
-    this->m_drag_main_list_widget->setContentsMargins(0, 0, 0, 0);
-    this->m_drag_main_list_widget->setSpacing(5);
-    this->initialize(); /** < 从数据库中取出资料插入 */
-
-    QObject::connect(this->m_drag_main_list_widget, &CxDragListWidget::signalOnClickItem, this, [=] (QWidget *w){
-        auto item = dynamic_cast<CxUserInformattionItem*>(w);
-        if(item)
-        {
-            if(this->m_drag_sub_list_widget)
-            {
-                this->m_drag_sub_list_widget->close();
-                this->m_drag_sub_list_widget = nullptr;
-            }
-
-            // this->ui->pushButton_create_Bill->show();
-            // this->ui->pushButton_back->show();
-            this->ui->widget_top->show();
-
-            this->m_drag_main_list_widget->hide();
-            this->m_drag_sub_list_widget = new CxDragListWidget(this->ui->widget_room_information_list);
-            this->m_drag_sub_list_widget->resize(this->ui->widget_room_information_list->size());
-            this->m_drag_sub_list_widget->setAttribute(Qt::WA_DeleteOnClose);
-
-            this->m_drag_sub_list_widget->setContentsMargins(0,0,0,0);
-            this->m_drag_sub_list_widget->setSpacing(5);
-            QString room_id = item->getRoomId();
-
-            this->m_current_select_room_id = room_id;
-
-            this->ui->label_title->setText(room_id + "房间的信息:");
-
-            std::vector<database::BillRecord> results;
-            database::instance().search_by_room("DATA", room_id.toUtf8().data(), results);
-            for(auto it : results)
-            {
-                CxUserInformattionItem *widget = new CxUserInformattionItem;
-                widget->setBillRecord(it);
-                widget->setFixedHeight(100);
-                widget->setRoomId(QString::fromUtf8(it.room_id));
-                widget->setTime( QDateTime::fromString(it.record_month, "yyyy-MM"));
-                widget->setKWH(it.elec_end);
-                this->m_drag_sub_list_widget->push(widget);
-            }
-
-            this->m_drag_sub_list_widget->show();
-            this->m_drag_sub_list_widget->raise();
-            this->ui->widget_bottom->hide();
-
-            // this->ui->pushButton_manual_add->hide();
-            // this->ui->pushButton_call_system_camera->hide();
-        }
-
-    });
-
-    this->startTimer(100);
-
-}
-
-CxHome::~CxHome()
-{
-    delete ui;
 }
 
 void CxHome::initialize()
@@ -669,13 +672,15 @@ void CxHome::on_pushButton_create_Bill_clicked()
             m = (9999.9 - i2_kwh) + i1_kwh;
         }
     }
-    double f = 0.7;
 
+    double f = CxIniConfigManager::instance()->getElectricityFee();
     QString date_start = QDateTime::fromSecsSinceEpoch(i2->getBillRecord().created_at).toString("yyyy-MM-dd");
     QString date_end = QDateTime::fromSecsSinceEpoch(i1->getBillRecord().created_at).toString("yyyy-MM-dd");
     QString date_current = QDateTime::currentDateTime().toString("yyyy-MM-dd");
 
-    QString phone = "000000";
+
+
+    QString phone = CxIniConfigManager::instance()->getPhoneNumber();
     ///////此处开始生成数据
     ///
     QSize size = QApplication::primaryScreen()->size();
@@ -705,11 +710,9 @@ void CxHome::on_pushButton_create_Bill_clicked()
         d->setFileName(filename);
         d->setAttribute(Qt::WA_DeleteOnClose);
         d->show();
-
         QObject::connect(d, &CxConfirm2ShareDialog::signalShare, this, [=](QStringList list){
             this->shareMultiToWeChat(list);
         });
-
     }
 }
 
@@ -757,5 +760,13 @@ void CxHome::on_pushButton_remove_current_room_data_clicked()
 
         }
     }
+}
+
+
+void CxHome::on_pushButton_setting_clicked()
+{
+    CxConfigSettingDialog  *d = new CxConfigSettingDialog;
+    d->setAttribute(Qt::WA_DeleteOnClose);
+    d->show();
 }
 

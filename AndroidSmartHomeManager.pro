@@ -9,11 +9,13 @@ CONFIG += c++17
 ANDROID_PACKAGE_SOURCE_DIR = $$PWD/android
 
 SOURCES += \
+    CxConfigSettingDialog.cpp \
     CxConfirm2ShareDialog.cpp \
     CxConfirmInformationDialog.cpp \
     CxDataManager.cpp \
     CxDragListWidget.cpp \
     CxFullScreenShowImage.cpp \
+    CxIniConfigManager.cpp \
     CxTest.cpp \
     CxUserInformattionItem.cpp \
     database.cpp \
@@ -23,12 +25,14 @@ SOURCES += \
     sqlite3.c
 
 HEADERS += \
+    CxConfigSettingDialog.h \
     CxConfirm2ShareDialog.h \
     CxConfirmInformationDialog.h \
     CxDataManager.h \
     CxDragListWidget.h \
     CxFullScreenShowImage.h \
     CxHome.h \
+    CxIniConfigManager.h \
     CxTest.h \
     CxUserInformattionItem.h \
     database.h \
@@ -37,6 +41,7 @@ HEADERS += \
     sqlite3.h
 
 FORMS += \
+    CxConfigSettingDialog.ui \
     CxConfirm2ShareDialog.ui \
     CxConfirmInformationDialog.ui \
     CxDataManager.ui \

@@ -39,7 +39,32 @@ public:
     void threadSelfSendImage2Server(QString image_path, QString ipv4, unsigned short port);
     void shareToWeChat(const QString &imgPath);
     void shareMultiToWeChat(const QStringList& imgPaths);
+public:
+    QImage drawElectricityBillToImage(
+        int width = 800,
+        int height = 600,
 
+        // 基本信息
+        const QString& roomNumber = "301",
+        const QString& meterNumber = "DG-301",
+
+        // 读数明细
+        double previousReading = 12345.0,
+        double currentReading = 12618.0,
+        double electricityUsed = 273.0,
+        double unitPrice = 0.699,
+
+        // 费用明细
+        double electricityFee = 190.83,
+        double sharedFee = 12.00,
+        double totalFee = 190.83,
+
+        // 账期信息
+        const QString& periodStart = "2026.06.01",
+        const QString& periodEnd = "2026.06.30",
+        const QString& dueDate = "2026.07.05",
+        const QString& landlordPhone = "138****8888"
+            );
 public: //DEBUG
     void unitTestForServer();
 private:
@@ -54,6 +79,8 @@ private slots:
     void on_pushButton_create_Bill_clicked();
     void on_pushButton_restore_factory_clicked();
     void on_pushButton_remove_current_room_data_clicked();
+    void on_pushButton_setting_clicked();
+
 private:
     void loadTestDialog();
 private:
