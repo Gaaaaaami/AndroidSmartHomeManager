@@ -39,6 +39,16 @@ session::~session()
 
 }
 
+QString session::ip()
+{
+    return this->m_ip;
+}
+
+unsigned short session::port()
+{
+    return this->m_port;
+}
+
 bool session::initialize_session(QTcpSocket *socket, unsigned long long session_id)
 {
     StFilePackage pkg{};
@@ -90,6 +100,10 @@ bool session::initialize_session(QTcpSocket *socket, unsigned long long session_
 
 void session::create_session(QString path, QString ipv4, quint16 port)
 {
+
+    this->m_ip = ipv4;
+    this->m_port = port;
+
     unsigned long long session_id =
         QDateTime::currentMSecsSinceEpoch();
 
@@ -104,6 +118,7 @@ void session::create_session(QString path, QString ipv4, quint16 port)
 
     if (!sock->waitForConnected(5000)) {
         qWarning() << "连接失败 >>>>> " << sock->errorString();
+        emit this->signalFailed(path);
         emit this->signalCircle();
         return;
     }
@@ -111,6 +126,7 @@ void session::create_session(QString path, QString ipv4, quint16 port)
     if (!initialize_session(sock, session_id)) {
         qWarning() << "服务器无响应，请联系工程师";
         sock->disconnectFromHost();
+        emit this->signalFailed(path);
         emit this->signalCircle();
         return;
     }
@@ -150,6 +166,7 @@ void session::create_session(QString path, QString ipv4, quint16 port)
         timeout.start(30000);
         QObject::connect(&timeout, &QTimer::timeout, &loop, [=](){
             qDebug() << session_id << "会话超时了。";
+            emit this->signalFailed(path);
             emit this->signalTimeout();
             emit this->signalCircle();
         });

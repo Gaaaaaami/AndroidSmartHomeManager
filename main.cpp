@@ -4,6 +4,7 @@
 #include <QApplication>
 #include <QStandardPaths>
 #include <QDir>
+#include "uv_tangent_demo.h"
 
 CxHome *m_home = nullptr;
 #ifdef Q_OS_ANDROID
@@ -79,5 +80,7 @@ int main(int argc, char *argv[])
     m_home->setAttribute(Qt::WA_DeleteOnClose);
     m_home->show();
     m_home->setFocusPolicy(Qt::StrongFocus);
+
+
     return QCoreApplication::exec();
 }

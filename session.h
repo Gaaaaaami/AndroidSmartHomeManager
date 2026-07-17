@@ -38,13 +38,16 @@ public:
 public:
     session();
     virtual ~session();
-
+public:
+    QString ip();
+    unsigned short port();
 public:
     void create_session(QString path, QString ipv4, quint16 port);
     void set_unit_test_mode(bool real);
 signals:
     void signalTimeout();
     void signalCircle();
+    void signalFailed(QString);
     void signalResult(StFilePackage );
 private:
      bool initialize_session(QTcpSocket *socket, unsigned long long session_id);
@@ -56,5 +59,9 @@ private:
     std::mutex m_mutex;
     QTcpSocket *m_socket = nullptr;
     bool m_unit_test = false;
+
+    QString m_ip;
+    unsigned short m_port;
+
 };
 #endif //SMART_SESSION_H

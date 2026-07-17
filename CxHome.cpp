@@ -322,6 +322,10 @@ void CxHome::sendImage2Server(QString image_path, QString ipv4, unsigned short p
     connect(thread, &QThread::finished, m, &QObject::deleteLater);
     connect(thread, &QThread::finished, thread, &QObject::deleteLater);
 
+    connect(m, &session::signalFailed, this, [m, this](QString path){
+        qDebug() << path << "上传失败, 将会重试, ";
+        this->sendImage2Server(path, m->ip(), m->port());   /** < 重新上传 */
+    }, Qt::QueuedConnection);
     thread->start();
 }
 
@@ -463,7 +467,7 @@ void CxHome::timerEvent(QTimerEvent *e)
 
 }
 
-void CxHome::shareMultiToWeChat(const QStringList& imgPaths)
+bool CxHome::shareMultiToWeChat(const QStringList& imgPaths)
 {
 #ifdef Q_OS_ANDROID
     // 1. 确保在主线程调用（Android UI 操作必须）
@@ -471,7 +475,7 @@ void CxHome::shareMultiToWeChat(const QStringList& imgPaths)
         QTimer::singleShot(0, this, [this, imgPaths]() {
             shareMultiToWeChat(imgPaths);
         });
-        return;
+        return false; // 异步调用，返回false表示已委托给主线程
     }
 
     // 2. 获取 Android Activity（Qt 6 标准方式）
@@ -483,13 +487,13 @@ void CxHome::shareMultiToWeChat(const QStringList& imgPaths)
 
     if (!activity.isValid()) {
         qWarning() << "Failed to get Android Activity";
-        return;
+        return false;
     }
 
     // 3. 空列表检查
     if (imgPaths.isEmpty()) {
         qWarning() << "Image path list is empty";
-        return;
+        return false;
     }
 
     // 4. 转换 QStringList -> Java String[]
@@ -497,7 +501,7 @@ void CxHome::shareMultiToWeChat(const QStringList& imgPaths)
     jclass stringClass = env.findClass("java/lang/String");
     if (!stringClass) {
         qWarning() << "Failed to find String class";
-        return;
+        return false;
     }
 
     jobjectArray javaPaths = env->NewObjectArray(
@@ -509,7 +513,7 @@ void CxHome::shareMultiToWeChat(const QStringList& imgPaths)
     if (!javaPaths) {
         qWarning() << "Failed to create String array";
         env->DeleteLocalRef(stringClass);
-        return;
+        return false;
     }
 
     for (int i = 0; i < imgPaths.size(); ++i) {
@@ -517,15 +521,24 @@ void CxHome::shareMultiToWeChat(const QStringList& imgPaths)
         env->SetObjectArrayElement(javaPaths, i, jstr.object());
     }
 
-    // 5. 调用 Java 方法（Qt 6 风格）
-    activity.callMethod<void>(
+    // 5. 调用 Java 方法并接收 boolean 返回值（Qt 6 风格）
+    jboolean result = activity.callMethod<jboolean>(
         "shareMultiImageToWeChat",
-        "([Ljava/lang/String;)V",
+        "([Ljava/lang/String;)Z",  // Z 表示 boolean 返回值
         javaPaths
         );
 
+    // 6. 清理局部引用（重要！防止 JNI 引用表溢出）
+    env->DeleteLocalRef(stringClass);
+    env->DeleteLocalRef(javaPaths);
 
-    qDebug() << "Initiated multi-image sharing, total:" << imgPaths.size();
+    qDebug() << "Initiated multi-image sharing, total:" << imgPaths.size()
+             << "result:" << (result ? "success" : "failed");
+
+    return static_cast<bool>(result);
+#else
+    Q_UNUSED(imgPaths);
+    return false;
 #endif
 }
 void CxHome::shareToWeChat(const QString &imgPath)
@@ -710,7 +723,7 @@ void CxHome::on_pushButton_create_Bill_clicked()
         d->setAttribute(Qt::WA_DeleteOnClose);
         d->show();
         QObject::connect(d, &CxConfirm2ShareDialog::signalShare, this, [=](QStringList list){
-            this->shareMultiToWeChat(list);
+            qDebug() <<"share result--->"<< this->shareMultiToWeChat(list);
         });
     }
 }

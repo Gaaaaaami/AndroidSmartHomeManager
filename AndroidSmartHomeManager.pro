@@ -22,7 +22,8 @@ SOURCES += \
     main.cpp \
     CxHome.cpp \
     session.cpp \
-    sqlite3.c
+    sqlite3.c \
+    uv_tangent_demo.cpp
 
 HEADERS += \
     CxConfigSettingDialog.h \
@@ -38,7 +39,8 @@ HEADERS += \
     database.h \
     ringbuffer.hpp \
     session.h \
-    sqlite3.h
+    sqlite3.h \
+    uv_tangent_demo.h
 
 FORMS += \
     CxConfigSettingDialog.ui \

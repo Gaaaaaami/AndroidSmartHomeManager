@@ -38,7 +38,7 @@ public:
     void createConfirmInformationDialog(session::StFilePackage);
     void threadSelfSendImage2Server(QString image_path, QString ipv4, unsigned short port);
     void shareToWeChat(const QString &imgPath);
-    void shareMultiToWeChat(const QStringList& imgPaths);
+    bool shareMultiToWeChat(const QStringList& imgPaths);
 public:
     QImage drawElectricityBillToImage(
         int width = 800,

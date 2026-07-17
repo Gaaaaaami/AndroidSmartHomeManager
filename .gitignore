@@ -1,2 +1,4 @@
 /build/*
 /test_image/*
+/.qtcreator/*
+/.qtcreator/AndroidSmartHomeManager.pro.user
